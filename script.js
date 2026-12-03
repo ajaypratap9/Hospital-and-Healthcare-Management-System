@@ -1,35 +1,136 @@
 var nextPatientId = 4504;
 var nextApptId = 1003;
 var nextDoctorRoom = 401;
+var currentPatientStatusFilter = "all";
 
-window.onload = function () {
+window.addEventListener("DOMContentLoaded", function () {
     highlightActiveNav();
     updateClock();
     setInterval(updateClock, 1000);
-};
+    updatePatientCount();
+});
 
 function highlightActiveNav() {
     var path = window.location.pathname;
-    var currentPage = path.substring(path.lastIndexOf("/") + 1);
+    var currentPage = path.substring(path.lastIndexOf("/") + 1) || "index.html";
+    var links = document.querySelectorAll(".sidebar-nav a");
 
-    if (currentPage === "") {
-        currentPage = "index.html";
-    }
-
-    var links = document.querySelectorAll(".sidebar a");
     for (var i = 0; i < links.length; i++) {
-        if (links[i].getAttribute("href") === currentPage) {
-            links[i].className = "active";
+        var href = links[i].getAttribute("href");
+        if (href === currentPage || href.replace(".html", "") === currentPage) {
+            links[i].classList.add("active");
         }
     }
+}
+
+function toggleSidebar() {
+    var sidebar = document.getElementById("appSidebar");
+    var overlay = document.getElementById("sidebarOverlay");
+    if (sidebar) sidebar.classList.toggle("open");
+    if (overlay) overlay.classList.toggle("open");
+}
+
+function closeSidebar() {
+    var sidebar = document.getElementById("appSidebar");
+    var overlay = document.getElementById("sidebarOverlay");
+    if (sidebar) sidebar.classList.remove("open");
+    if (overlay) overlay.classList.remove("open");
+}
+
+function toggleLandingNav() {
+    var drawer = document.getElementById("mobileNavDrawer");
+    if (drawer) drawer.classList.toggle("open");
 }
 
 function updateClock() {
     var clockEl = document.getElementById("liveClock");
     if (clockEl) {
         var now = new Date();
-        clockEl.textContent = "Live Date & Time: " + now.toDateString() + " | " + now.toLocaleTimeString();
+        clockEl.textContent = now.toDateString() + " · " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     }
+}
+
+function ensureToastContainer() {
+    var container = document.getElementById("toastContainer");
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "toastContainer";
+        container.className = "toast-container";
+        document.body.appendChild(container);
+    }
+    return container;
+}
+
+function showToast(message) {
+    var container = ensureToastContainer();
+    var toast = document.createElement("div");
+    toast.className = "toast";
+    toast.innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span></span>';
+    toast.querySelector("span").textContent = message;
+    container.appendChild(toast);
+
+    setTimeout(function () {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }, 3200);
+}
+
+function openInfoModal(title, rows) {
+    var backdrop = document.getElementById("infoModalBackdrop");
+    if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "infoModalBackdrop";
+        backdrop.className = "modal-backdrop";
+        backdrop.innerHTML =
+            '<div class="modal-card" role="dialog" aria-modal="true">' +
+            '  <div class="modal-head">' +
+            '    <h3 id="infoModalTitle"></h3>' +
+            '    <button type="button" class="btn btn-secondary btn-sm" onclick="closeInfoModal()">Close</button>' +
+            "  </div>" +
+            '  <div class="modal-body" id="infoModalBody"></div>' +
+            "</div>";
+        backdrop.addEventListener("click", function (e) {
+            if (e.target === backdrop) closeInfoModal();
+        });
+        document.body.appendChild(backdrop);
+    }
+
+    document.getElementById("infoModalTitle").textContent = title;
+    var bodyEl = document.getElementById("infoModalBody");
+    bodyEl.innerHTML = "";
+
+    for (var i = 0; i < rows.length; i++) {
+        var rowEl = document.createElement("div");
+        rowEl.className = "modal-row";
+        var labelSpan = document.createElement("span");
+        labelSpan.textContent = rows[i].label;
+        var valStrong = document.createElement("strong");
+        valStrong.textContent = rows[i].value;
+        rowEl.appendChild(labelSpan);
+        rowEl.appendChild(valStrong);
+        bodyEl.appendChild(rowEl);
+    }
+
+    backdrop.classList.add("open");
+}
+
+function closeInfoModal() {
+    var backdrop = document.getElementById("infoModalBackdrop");
+    if (backdrop) backdrop.classList.remove("open");
+}
+
+function subscribeNewsletter() {
+    var emailInput = document.getElementById("newsletterEmail");
+    if (!emailInput) return false;
+
+    var email = emailInput.value.trim();
+    if (email === "" || email.indexOf("@") === -1) {
+        showToast("Please enter a valid email address.");
+        return false;
+    }
+
+    emailInput.value = "";
+    showToast("Subscribed to MediCare updates.");
+    return false;
 }
 
 function confirmLogout() {
@@ -42,227 +143,226 @@ function handleLogin() {
     var role = document.getElementById("loginRole").value;
 
     if (username === "" || password === "") {
-        alert("Please enter both Employee ID and Password.");
+        showToast("Please enter Employee ID and Password.");
         return false;
     }
 
     if (password.length < 4) {
-        alert("Password must be at least 4 characters long.");
+        showToast("Password must be at least 4 characters.");
         return false;
     }
 
-    alert("Login Successful!\nWelcome, " + username + " (" + role + ").");
-    window.location.href = "index.html";
+    showToast("Signed in as " + username + " (" + role + ").");
+    setTimeout(function () {
+        window.location.href = "dashboard.html";
+    }, 450);
     return false;
 }
 
 function forgotPassword() {
-    var empId = prompt("Enter your Employee ID / Username to reset password:");
+    var empId = prompt("Enter your Employee ID to reset password:");
     if (empId !== null && empId.trim() !== "") {
-        alert("Password reset request sent to IT Desk for Employee ID: " + empId.trim());
+        showToast("Reset request sent for " + empId.trim());
     }
 }
 
 function contactSupport() {
-    alert("Hospital IT Support Desk\nEmail: support@glahospital.com\nHelpline: +91-98765-43210");
+    openInfoModal("IT Support Desk", [
+        { label: "Email", value: "support@glahospital.com" },
+        { label: "Helpline", value: "+91-98765-43210" },
+        { label: "Hours", value: "24/7 On-Call" }
+    ]);
 }
 
 function changeBeds(change) {
     var bedsEl = document.getElementById("statBeds");
-    var currentBeds = parseInt(bedsEl.textContent, 10);
-    var updatedBeds = currentBeds + change;
+    if (!bedsEl) return;
 
-    if (updatedBeds < 0) {
-        alert("No beds are currently available!");
+    var updated = parseInt(bedsEl.textContent, 10) + change;
+    if (updated < 0) {
+        showToast("No beds available.");
         return;
     }
 
-    bedsEl.textContent = updatedBeds;
-
+    bedsEl.textContent = updated;
     var logBody = document.getElementById("activityLogBody");
-    var newRow = logBody.insertRow(0);
-    var now = new Date();
+    if (logBody) {
+        var row = logBody.insertRow(0);
+        var now = new Date();
+        row.insertCell(0).textContent = "Today, " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        row.insertCell(1).textContent = change < 0 ? "Patient Admitted (1 Bed Occupied)" : "Patient Discharged (1 Bed Freed)";
+        row.insertCell(2).innerHTML = '<span class="badge badge-blue">Admissions</span>';
+        row.insertCell(3).textContent = "Admin";
+    }
 
-    var actionText = (change < 0)
-        ? "Patient Admitted (1 Bed Occupied)"
-        : "Patient Discharged (1 Bed Freed)";
-
-    newRow.insertCell(0).textContent = "Today, " + now.toLocaleTimeString();
-    newRow.insertCell(1).textContent = actionText;
-    newRow.insertCell(2).textContent = "Admissions";
-    newRow.insertCell(3).textContent = "Admin";
+    showToast(change < 0 ? "Bed allocated." : "Bed released.");
 }
 
 function generateReport() {
     var output = document.getElementById("dashboardOutput");
+    if (!output) return;
+
     var patients = document.getElementById("statPatients").textContent;
     var beds = document.getElementById("statBeds").textContent;
     var doctors = document.getElementById("statDoctors").textContent;
     var appts = document.getElementById("statAppts").textContent;
-    var today = new Date().toDateString();
 
     output.innerHTML =
-        "<h3>Daily Hospital Summary Report (" + today + ")</h3>" +
-        "<p><strong>Total Patients:</strong> " + patients + "</p>" +
-        "<p><strong>Available Beds:</strong> " + beds + "</p>" +
-        "<p><strong>Doctors on Duty:</strong> " + doctors + "</p>" +
-        "<p><strong>Today's Appointments:</strong> " + appts + "</p>" +
-        '<button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="hideDashboardOutput()">Close</button>';
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;">' +
+        '  <h3 style="margin:0; font-size:16px;">Daily Summary Report</h3>' +
+        '  <button type="button" class="btn btn-secondary btn-sm" onclick="hideDashboardOutput()">Close</button>' +
+        "</div>" +
+        '<div class="form-grid">' +
+        '  <div class="modal-row"><span>Total Patients</span><strong>' + patients + "</strong></div>" +
+        '  <div class="modal-row"><span>Available Beds</span><strong>' + beds + "</strong></div>" +
+        '  <div class="modal-row"><span>Doctors on Duty</span><strong>' + doctors + "</strong></div>" +
+        '  <div class="modal-row"><span>Appointments</span><strong>' + appts + "</strong></div>" +
+        "</div>";
 
     output.style.display = "block";
 }
 
 function showEmergencyContacts() {
     var output = document.getElementById("dashboardOutput");
+    if (!output) return;
 
     output.innerHTML =
-        "<h3>Hospital Emergency Contacts</h3>" +
-        "<p><strong>Ambulance Helpline:</strong> 108</p>" +
-        "<p><strong>Emergency / ICU Desk:</strong> Ext. 101 (+91-98100-00101)</p>" +
-        "<p><strong>Blood Bank:</strong> Ext. 204 (+91-98100-00204)</p>" +
-        "<p><strong>Hospital Security:</strong> Ext. 300</p>" +
-        '<button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="hideDashboardOutput()">Close</button>';
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;">' +
+        '  <h3 style="margin:0; font-size:16px;">Emergency Contacts</h3>' +
+        '  <button type="button" class="btn btn-secondary btn-sm" onclick="hideDashboardOutput()">Close</button>' +
+        "</div>" +
+        '<div class="form-grid">' +
+        '  <div class="modal-row"><span>Ambulance</span><strong>108</strong></div>' +
+        '  <div class="modal-row"><span>ICU Desk</span><strong>Ext. 101 (+91-98100-00101)</strong></div>' +
+        '  <div class="modal-row"><span>Blood Bank</span><strong>Ext. 204 (+91-98100-00204)</strong></div>' +
+        '  <div class="modal-row"><span>Security</span><strong>Ext. 300</strong></div>' +
+        "</div>";
 
     output.style.display = "block";
 }
 
 function hideDashboardOutput() {
-    document.getElementById("dashboardOutput").style.display = "none";
+    var output = document.getElementById("dashboardOutput");
+    if (output) output.style.display = "none";
 }
 
 function updatePatientCount() {
     var tbody = document.getElementById("patientTableBody");
     var countEl = document.getElementById("patientCount");
-    if (tbody && countEl) {
-        countEl.textContent = tbody.rows.length;
-    }
+    if (tbody && countEl) countEl.textContent = tbody.rows.length;
 }
 
 function addPatient() {
     var name = document.getElementById("pname").value.trim();
-    var ageText = document.getElementById("page").value.trim();
+    var age = parseInt(document.getElementById("page").value.trim(), 10);
     var gender = document.getElementById("pgender").value;
-    var bloodGroup = document.getElementById("pblood").value.trim();
-    var contact = document.getElementById("pcontact").value.trim();
+    var bloodGroup = document.getElementById("pblood").value.trim() || "N/A";
+    var contact = document.getElementById("pcontact").value.trim() || "N/A";
 
-    var age = parseInt(ageText, 10);
     if (name === "") {
-        alert("Please enter the patient's full name.");
+        showToast("Enter patient full name.");
         return false;
     }
     if (isNaN(age) || age <= 0 || age > 120) {
-        alert("Please enter a valid age between 1 and 120.");
+        showToast("Enter a valid age (1-120).");
         return false;
     }
 
-    if (bloodGroup === "") {
-        bloodGroup = "N/A";
-    }
-    if (contact === "") {
-        contact = "N/A";
-    }
-
-    var shortGender = "O";
-    if (gender === "Male") {
-        shortGender = "M";
-    } else if (gender === "Female") {
-        shortGender = "F";
-    }
-
-    var patientId = "P-" + nextPatientId;
-    nextPatientId = nextPatientId + 1;
+    var shortGender = gender === "Male" ? "M" : gender === "Female" ? "F" : "O";
+    var patientId = "P-" + nextPatientId++;
 
     var tbody = document.getElementById("patientTableBody");
-    var row = tbody.insertRow();
+    var row = tbody.insertRow(0);
+    row.setAttribute("data-status", "opd");
 
-    row.insertCell(0).textContent = patientId;
+    var idCell = row.insertCell(0);
+    idCell.className = "td-mono";
+    idCell.textContent = patientId;
     row.insertCell(1).textContent = name;
     row.insertCell(2).textContent = age + " / " + shortGender;
-    row.insertCell(3).textContent = bloodGroup;
+    row.insertCell(3).innerHTML = '<span class="badge"></span>';
+    row.cells[3].querySelector("span").textContent = bloodGroup;
     row.insertCell(4).textContent = contact;
-    row.insertCell(5).textContent = "OPD";
+    row.insertCell(5).innerHTML = '<span class="badge badge-amber">OPD</span>';
 
-    var actionCell = row.insertCell(6);
+    var actions = document.createElement("div");
+    actions.className = "table-actions";
+
     var viewBtn = document.createElement("button");
     viewBtn.type = "button";
-    viewBtn.className = "btn";
-    viewBtn.style.padding = "5px 10px";
-    viewBtn.style.fontSize = "12px";
-    viewBtn.style.marginRight = "5px";
+    viewBtn.className = "btn btn-sm";
     viewBtn.textContent = "View";
-    viewBtn.onclick = function () {
-        viewPatient(this);
-    };
+    viewBtn.onclick = function () { viewPatient(this); };
 
     var deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
-    deleteBtn.className = "btn btn-danger";
-    deleteBtn.style.padding = "5px 10px";
-    deleteBtn.style.fontSize = "12px";
+    deleteBtn.className = "btn btn-danger btn-sm";
     deleteBtn.textContent = "Delete";
-    deleteBtn.onclick = function () {
-        deletePatient(this);
-    };
+    deleteBtn.onclick = function () { deletePatient(this); };
 
-    actionCell.appendChild(viewBtn);
-    actionCell.appendChild(deleteBtn);
+    actions.appendChild(viewBtn);
+    actions.appendChild(deleteBtn);
+    row.insertCell(6).appendChild(actions);
 
     updatePatientCount();
     document.getElementById("addPatientForm").reset();
-    alert("Patient registered successfully!\nAssigned ID: " + patientId);
+    showToast("Patient " + patientId + " registered.");
     return false;
 }
 
 function viewPatient(btn) {
-    var row = btn.parentNode.parentNode;
-    var details =
-        "Patient Details\n" +
-        "--------------------\n" +
-        "Patient ID: " + row.cells[0].textContent + "\n" +
-        "Full Name: " + row.cells[1].textContent + "\n" +
-        "Age / Gender: " + row.cells[2].textContent + "\n" +
-        "Blood Group: " + row.cells[3].textContent + "\n" +
-        "Contact: " + row.cells[4].textContent + "\n" +
-        "Status: " + row.cells[5].textContent;
-
-    alert(details);
+    var row = btn.closest("tr");
+    openInfoModal("Patient Details", [
+        { label: "Patient ID", value: row.cells[0].textContent.trim() },
+        { label: "Full Name", value: row.cells[1].textContent.trim() },
+        { label: "Age / Gender", value: row.cells[2].textContent.trim() },
+        { label: "Blood Group", value: row.cells[3].textContent.trim() },
+        { label: "Contact", value: row.cells[4].textContent.trim() },
+        { label: "Status", value: row.cells[5].textContent.trim() }
+    ]);
 }
 
 function deletePatient(btn) {
-    var row = btn.parentNode.parentNode;
-    var name = row.cells[1].textContent;
-
-    if (confirm("Are you sure you want to remove " + name + " from the list?")) {
+    var row = btn.closest("tr");
+    var name = row.cells[1].textContent.trim();
+    if (confirm("Remove " + name + " from registry?")) {
         row.parentNode.removeChild(row);
         updatePatientCount();
+        showToast(name + " removed.");
     }
 }
 
-function searchPatients() {
-    var filter = document.getElementById("patientSearch").value.toLowerCase();
-    var tbody = document.getElementById("patientTableBody");
-    var rows = tbody.getElementsByTagName("tr");
+function filterPatientsByStatus(status, pillBtn) {
+    currentPatientStatusFilter = status;
+    var pills = document.querySelectorAll(".filter-pill");
+    for (var i = 0; i < pills.length; i++) pills[i].classList.remove("active");
+    if (pillBtn) pillBtn.classList.add("active");
+    searchPatients();
+}
 
+function searchPatients() {
+    var searchEl = document.getElementById("patientSearch");
+    var filter = searchEl ? searchEl.value.toLowerCase() : "";
+    var tbody = document.getElementById("patientTableBody");
+    if (!tbody) return;
+
+    var rows = tbody.getElementsByTagName("tr");
     for (var i = 0; i < rows.length; i++) {
-        var rowText = rows[i].textContent.toLowerCase();
-        if (rowText.indexOf(filter) > -1) {
-            rows[i].style.display = "";
-        } else {
-            rows[i].style.display = "none";
-        }
+        var textMatch = rows[i].textContent.toLowerCase().indexOf(filter) > -1;
+        var rowStatus = (rows[i].getAttribute("data-status") || "").toLowerCase();
+        var statusMatch = currentPatientStatusFilter === "all" || rowStatus === currentPatientStatusFilter;
+        rows[i].style.display = textMatch && statusMatch ? "" : "none";
     }
 }
 
 function viewDoctorSchedule(name, dept, room) {
-    alert(
-        "Doctor Schedule\n" +
-        "--------------------\n" +
-        "Name: " + name + "\n" +
-        "Specialization: " + dept + "\n" +
-        "Room Number: " + room + "\n" +
-        "OPD Timings: Mon - Sat (09:00 AM - 02:00 PM)\n" +
-        "Status: Available Today"
-    );
+    openInfoModal("Doctor Schedule", [
+        { label: "Doctor", value: name },
+        { label: "Department", value: dept },
+        { label: "Room", value: room },
+        { label: "OPD Hours", value: "Mon - Sat, 09:00 AM - 02:00 PM" },
+        { label: "Status", value: "Available" }
+    ]);
 }
 
 function addDoctor() {
@@ -271,114 +371,82 @@ function addDoctor() {
     var contact = document.getElementById("dcontact").value.trim();
 
     if (name === "" || spec === "") {
-        alert("Please enter both Doctor Name and Specialization.");
+        showToast("Enter doctor name and specialty.");
         return false;
     }
 
-    var room = String(nextDoctorRoom);
-    nextDoctorRoom = nextDoctorRoom + 1;
+    var room = String(nextDoctorRoom++);
+    var initials = name.replace(/^dr\.?\s*/i, "").split(/\s+/).slice(0, 2).map(function (w) {
+        return w.charAt(0).toUpperCase();
+    }).join("") || "DR";
 
     var card = document.createElement("div");
-    card.className = "stat-box";
-    card.style.width = "30%";
+    card.className = "doctor-card";
+    card.innerHTML =
+        '<div class="doctor-head">' +
+        '  <div class="doctor-initials"></div>' +
+        '  <div>' +
+        '    <h3 style="font-size:17px; margin-bottom:4px;"></h3>' +
+        '    <span class="badge"></span>' +
+        "  </div>" +
+        "</div>" +
+        '<div class="doctor-meta">' +
+        '  <div class="doctor-meta-row"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg><span class="doc-room"></span></div>' +
+        '  <div class="doctor-meta-row"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Mon-Sat · 09:00 AM - 02:00 PM</span></div>' +
+        "</div>" +
+        '<div class="doctor-foot">' +
+        '  <span class="badge badge-green"><span class="dot"></span>On Duty</span>' +
+        '  <button type="button" class="btn btn-sm">Schedule</button>' +
+        "</div>";
 
-    var avatar = document.createElement("div");
-    avatar.className = "doctor-avatar-placeholder";
-    avatar.textContent = "DR";
-
-    var heading = document.createElement("h3");
-    heading.textContent = name;
-
-    var specPara = document.createElement("p");
-    specPara.style.color = "#555555";
-    specPara.style.margin = "0";
-    specPara.textContent = spec;
-
-    var roomPara = document.createElement("p");
-    var roomStrong = document.createElement("strong");
-    roomStrong.textContent = "Room: " + room + (contact !== "" ? " | " + contact : "");
-    roomPara.appendChild(roomStrong);
-
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn";
-    btn.style.padding = "5px 10px";
-    btn.style.fontSize = "12px";
-    btn.textContent = "View Schedule";
-    btn.onclick = function () {
-        viewDoctorSchedule(name, spec, room);
-    };
-
-    card.appendChild(avatar);
-    card.appendChild(heading);
-    card.appendChild(specPara);
-    card.appendChild(roomPara);
-    card.appendChild(btn);
+    card.querySelector(".doctor-initials").textContent = initials;
+    card.querySelector("h3").textContent = name;
+    card.querySelector(".badge").textContent = spec;
+    card.querySelector(".doc-room").textContent = "Room " + room + (contact ? " · " + contact : "");
+    card.querySelector("button").onclick = function () { viewDoctorSchedule(name, spec, room); };
 
     document.getElementById("doctorsGrid").appendChild(card);
     document.getElementById("addDoctorForm").reset();
-    alert(name + " (" + spec + ") added to Room " + room + "!");
+    showToast(name + " added to Room " + room + ".");
     return false;
 }
 
 function filterDoctors() {
     var filter = document.getElementById("doctorSearch").value.toLowerCase();
-    var grid = document.getElementById("doctorsGrid");
-    var cards = grid.getElementsByClassName("stat-box");
-
+    var cards = document.getElementById("doctorsGrid").getElementsByClassName("doctor-card");
     for (var i = 0; i < cards.length; i++) {
-        var cardText = cards[i].textContent.toLowerCase();
-        if (cardText.indexOf(filter) > -1) {
-            cards[i].style.display = "inline-block";
-        } else {
-            cards[i].style.display = "none";
-        }
+        cards[i].style.display = cards[i].textContent.toLowerCase().indexOf(filter) > -1 ? "flex" : "none";
     }
 }
 
 function markComplete(btn) {
-    var row = btn.parentNode.parentNode;
-    var statusCell = row.cells[5];
-
-    statusCell.textContent = "Completed";
-    statusCell.style.color = "green";
-    statusCell.style.fontWeight = "bold";
-
-    btn.textContent = "View Notes";
-    btn.onclick = function () {
-        viewNotes(this);
-    };
-
-    alert("Appointment " + row.cells[0].textContent + " marked as Completed!");
+    var row = btn.closest("tr");
+    row.cells[5].innerHTML = '<span class="badge badge-green">Completed</span>';
+    btn.className = "btn btn-secondary btn-sm";
+    btn.textContent = "Notes";
+    btn.onclick = function () { viewNotes(this); };
+    showToast("Appointment " + row.cells[0].textContent.trim() + " completed.");
 }
 
 function viewNotes(btn) {
-    var row = btn.parentNode.parentNode;
-    var notes = row.getAttribute("data-notes");
-    if (!notes) {
-        notes = "Routine consultation completed.";
-    }
-
-    alert(
-        "Appointment Notes\n" +
-        "--------------------\n" +
-        "Appt ID: " + row.cells[0].textContent + "\n" +
-        "Patient: " + row.cells[1].textContent + "\n" +
-        "Department: " + row.cells[2].textContent + "\n" +
-        "Doctor: " + row.cells[3].textContent + "\n" +
-        "Time Slot: " + row.cells[4].textContent + "\n" +
-        "Status: " + row.cells[5].textContent + "\n" +
-        "Notes: " + notes
-    );
+    var row = btn.closest("tr");
+    var notes = row.getAttribute("data-notes") || "Routine consultation completed.";
+    openInfoModal("Appointment Notes", [
+        { label: "Appt ID", value: row.cells[0].textContent.trim() },
+        { label: "Patient", value: row.cells[1].textContent.trim() },
+        { label: "Department", value: row.cells[2].textContent.trim() },
+        { label: "Doctor", value: row.cells[3].textContent.trim() },
+        { label: "Time Slot", value: row.cells[4].textContent.trim() },
+        { label: "Notes", value: notes }
+    ]);
 }
 
 function cancelAppointment(btn) {
-    var row = btn.parentNode.parentNode;
-    var apptId = row.cells[0].textContent;
-    var patientName = row.cells[1].textContent;
-
-    if (confirm("Cancel appointment " + apptId + " for " + patientName + "?")) {
+    var row = btn.closest("tr");
+    var apptId = row.cells[0].textContent.trim();
+    if (confirm("Cancel appointment " + apptId + "?")) {
         row.parentNode.removeChild(row);
+        showToast("Appointment " + apptId + " cancelled.");
     }
 }
 
@@ -390,88 +458,74 @@ function bookAppointment() {
     var reason = document.getElementById("areason").value.trim();
 
     if (pname === "" || timeSlot === "") {
-        alert("Please enter both Patient Name and Date & Time Slot.");
+        showToast("Enter patient name and time slot.");
         return false;
     }
 
-    var apptId = "A-" + nextApptId;
-    nextApptId = nextApptId + 1;
-
+    var apptId = "A-" + nextApptId++;
     var tbody = document.getElementById("apptTableBody");
-    var row = tbody.insertRow();
-    row.setAttribute("data-notes", reason !== "" ? reason : "No symptoms described.");
+    var row = tbody.insertRow(0);
+    row.setAttribute("data-notes", reason || "General consultation.");
 
-    row.insertCell(0).textContent = apptId;
+    var idCell = row.insertCell(0);
+    idCell.className = "td-mono";
+    idCell.textContent = apptId;
     row.insertCell(1).textContent = pname;
     row.insertCell(2).textContent = dept;
     row.insertCell(3).textContent = doc;
     row.insertCell(4).textContent = timeSlot;
+    row.insertCell(5).innerHTML = '<span class="badge badge-amber">Waiting</span>';
 
-    var statusCell = row.insertCell(5);
-    statusCell.textContent = "Waiting";
-    statusCell.style.color = "orange";
-    statusCell.style.fontWeight = "bold";
+    var actions = document.createElement("div");
+    actions.className = "table-actions";
 
-    var actionCell = row.insertCell(6);
     var completeBtn = document.createElement("button");
     completeBtn.type = "button";
-    completeBtn.className = "btn";
-    completeBtn.style.padding = "5px 10px";
-    completeBtn.style.fontSize = "12px";
-    completeBtn.style.marginRight = "5px";
-    completeBtn.textContent = "Mark Complete";
-    completeBtn.onclick = function () {
-        markComplete(this);
-    };
+    completeBtn.className = "btn btn-sm";
+    completeBtn.textContent = "Complete";
+    completeBtn.onclick = function () { markComplete(this); };
 
     var cancelBtn = document.createElement("button");
     cancelBtn.type = "button";
-    cancelBtn.className = "btn btn-danger";
-    cancelBtn.style.padding = "5px 10px";
-    cancelBtn.style.fontSize = "12px";
+    cancelBtn.className = "btn btn-danger btn-sm";
     cancelBtn.textContent = "Cancel";
-    cancelBtn.onclick = function () {
-        cancelAppointment(this);
-    };
+    cancelBtn.onclick = function () { cancelAppointment(this); };
 
-    actionCell.appendChild(completeBtn);
-    actionCell.appendChild(cancelBtn);
+    actions.appendChild(completeBtn);
+    actions.appendChild(cancelBtn);
+    row.insertCell(6).appendChild(actions);
 
     document.getElementById("bookApptForm").reset();
-    alert("Appointment " + apptId + " scheduled for " + pname + "!");
+    showToast("Appointment " + apptId + " booked.");
     return false;
 }
 
 function searchAppointments() {
     var filter = document.getElementById("apptSearch").value.toLowerCase();
-    var tbody = document.getElementById("apptTableBody");
-    var rows = tbody.getElementsByTagName("tr");
-
+    var rows = document.getElementById("apptTableBody").getElementsByTagName("tr");
     for (var i = 0; i < rows.length; i++) {
-        var rowText = rows[i].textContent.toLowerCase();
-        if (rowText.indexOf(filter) > -1) {
-            rows[i].style.display = "";
-        } else {
-            rows[i].style.display = "none";
-        }
+        rows[i].style.display = rows[i].textContent.toLowerCase().indexOf(filter) > -1 ? "" : "none";
     }
 }
 
 function toggleProfileStatus() {
     var badge = document.getElementById("profileStatusBadge");
+    if (!badge) return;
+
     if (badge.textContent.indexOf("Online") > -1) {
-        badge.textContent = "Status: On Break / Away";
-        badge.style.backgroundColor = "#fff3cd";
+        badge.className = "badge badge-amber";
+        badge.textContent = "On Break";
+        showToast("Status set to On Break.");
     } else {
-        badge.textContent = "Status: Online / Active";
-        badge.style.backgroundColor = "#eeeeee";
+        badge.className = "badge badge-green";
+        badge.innerHTML = '<span class="dot"></span>Online';
+        showToast("Status set to Online.");
     }
 }
 
 function toggleEditProfile() {
     var editSec = document.getElementById("editProfileSection");
     var passSec = document.getElementById("changePasswordSection");
-
     passSec.style.display = "none";
 
     if (editSec.style.display === "none") {
@@ -490,12 +544,12 @@ function saveProfileChanges() {
     var newPhone = document.getElementById("editPhone").value.trim();
 
     if (newName === "" || newEmail === "" || newPhone === "") {
-        alert("All profile fields are required.");
+        showToast("All fields are required.");
         return false;
     }
 
     if (newEmail.indexOf("@") === -1) {
-        alert("Please enter a valid email address.");
+        showToast("Enter a valid email.");
         return false;
     }
 
@@ -503,23 +557,16 @@ function saveProfileChanges() {
     document.getElementById("profileFullName").textContent = newName;
     document.getElementById("profileEmail").textContent = newEmail;
     document.getElementById("profilePhone").textContent = newPhone;
-
     document.getElementById("editProfileSection").style.display = "none";
-    alert("Profile updated successfully!");
+    showToast("Profile updated.");
     return false;
 }
 
 function toggleChangePassword() {
     var editSec = document.getElementById("editProfileSection");
     var passSec = document.getElementById("changePasswordSection");
-
     editSec.style.display = "none";
-
-    if (passSec.style.display === "none") {
-        passSec.style.display = "block";
-    } else {
-        passSec.style.display = "none";
-    }
+    passSec.style.display = passSec.style.display === "none" ? "block" : "none";
 }
 
 function savePasswordChange() {
@@ -528,22 +575,22 @@ function savePasswordChange() {
     var confirmPass = document.getElementById("confirmPass").value.trim();
 
     if (oldPass === "" || newPass === "" || confirmPass === "") {
-        alert("Please fill in all password fields.");
+        showToast("Fill in all password fields.");
         return false;
     }
 
     if (newPass.length < 4) {
-        alert("New password must be at least 4 characters long.");
+        showToast("Password must be at least 4 characters.");
         return false;
     }
 
     if (newPass !== confirmPass) {
-        alert("New password and Confirm password do not match!");
+        showToast("Passwords do not match.");
         return false;
     }
 
     document.getElementById("changePasswordForm").reset();
     document.getElementById("changePasswordSection").style.display = "none";
-    alert("Password changed successfully!");
+    showToast("Password updated.");
     return false;
 }

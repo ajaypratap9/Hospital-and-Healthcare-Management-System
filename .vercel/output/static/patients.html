@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patients — MediCare HMS</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+
+    <div class="mobile-topbar">
+        <a href="index.html" class="nav-brand">
+            <div class="brand-mark" style="width:34px; height:34px;">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 6v12"/><path d="M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+            </div>
+            <div class="brand-text"><strong>MediCare</strong></div>
+        </a>
+        <button type="button" class="mobile-menu-btn" style="display:inline-flex;" onclick="toggleSidebar()" aria-label="Menu">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+    </div>
+
+    <div class="app-shell">
+        <aside id="appSidebar" class="sidebar">
+            <div class="sidebar-head">
+                <div class="brand-mark">
+                    <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M12 6v12"/><path d="M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+                </div>
+                <div class="brand-text">
+                    <strong>MediCare</strong>
+                    <span>Admin Portal</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="dashboard.html">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                    Dashboard
+                </a>
+                <a href="patients.html">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Patients
+                </a>
+                <a href="doctors.html">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+                    Doctors
+                </a>
+                <a href="appointments.html">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    Appointments
+                </a>
+                <a href="profile.html">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Profile
+                </a>
+            </nav>
+
+            <div class="sidebar-foot">
+                <a href="index.html">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    Landing Page
+                </a>
+                <a href="login.html" class="logout-link" onclick="return confirmLogout();">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Logout
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1>Patients</h1>
+                    <p>Registry and intake management.</p>
+                </div>
+                <div class="btn-group">
+                    <span class="badge">Records: <span id="patientCount">3</span></span>
+                    <a href="#registerPatientCard" class="btn">Add Patient</a>
+                </div>
+            </div>
+
+            <section class="card">
+                <div class="search-toolbar">
+                    <div class="input-icon search-box">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="patientSearch" onkeyup="searchPatients()" placeholder="Search patient or ID...">
+                    </div>
+                    <div class="filter-pills">
+                        <button type="button" class="filter-pill active" onclick="filterPatientsByStatus('all', this)">All</button>
+                        <button type="button" class="filter-pill" onclick="filterPatientsByStatus('admitted', this)">Admitted</button>
+                        <button type="button" class="filter-pill" onclick="filterPatientsByStatus('opd', this)">OPD</button>
+                        <button type="button" class="filter-pill" onclick="filterPatientsByStatus('discharged', this)">Discharged</button>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Age / Sex</th>
+                                <th>Blood</th>
+                                <th>Contact</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="patientTableBody">
+                            <tr data-status="admitted">
+                                <td class="td-mono">P-4501</td>
+                                <td>Alice Johnson</td>
+                                <td>34 / F</td>
+                                <td><span class="badge">O+</span></td>
+                                <td>555-0101</td>
+                                <td><span class="badge badge-blue">Admitted</span></td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button type="button" class="btn btn-sm" onclick="viewPatient(this)">View</button>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="deletePatient(this)">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-status="discharged">
+                                <td class="td-mono">P-4502</td>
+                                <td>Robert Smith</td>
+                                <td>52 / M</td>
+                                <td><span class="badge">A-</span></td>
+                                <td>555-0102</td>
+                                <td><span class="badge badge-green">Discharged</span></td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button type="button" class="btn btn-sm" onclick="viewPatient(this)">View</button>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="deletePatient(this)">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-status="opd">
+                                <td class="td-mono">P-4503</td>
+                                <td>Michael Brown</td>
+                                <td>28 / M</td>
+                                <td><span class="badge">B+</span></td>
+                                <td>555-0103</td>
+                                <td><span class="badge badge-amber">OPD</span></td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button type="button" class="btn btn-sm" onclick="viewPatient(this)">View</button>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="deletePatient(this)">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="registerPatientCard" class="card">
+                <div class="section-bar">
+                    <h2>Register Patient</h2>
+                </div>
+                <form id="addPatientForm" onsubmit="return addPatient();">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="pname">Full Name</label>
+                            <input type="text" id="pname" placeholder="e.g. Aarav Mehta" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="page">Age</label>
+                            <input type="number" id="page" min="1" max="120" placeholder="e.g. 32" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pgender">Gender</label>
+                            <select id="pgender">
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pblood">Blood Group</label>
+                            <input type="text" id="pblood" placeholder="e.g. O+">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="pcontact">Phone</label>
+                        <input type="text" id="pcontact" placeholder="e.g. +91-98765-43210">
+                    </div>
+                    <button type="submit" class="btn">Register Patient</button>
+                </form>
+            </section>
+
+            <footer class="portal-footer">
+                <span>&copy; 2026 MediCare — Gla Free Hospital.</span>
+                <div class="portal-footer-links">
+                    <a href="index.html">Home</a>
+                    <a href="dashboard.html">Dashboard</a>
+                    <a href="doctors.html">Doctors</a>
+                    <a href="appointments.html">Appointments</a>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

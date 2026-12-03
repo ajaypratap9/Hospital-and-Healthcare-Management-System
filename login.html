@@ -1,55 +1,64 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Login - Gla Free Hospital Management System</title>
-    <link rel="stylesheet" type="text/css" href="style.css">
-    <style>
-        /* Special override for login to be full screen */
-        .login-wrapper {
-            margin: 0 auto;
-            width: 100%;
-            max-width: 500px;
-            padding-top: 100px;
-        }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Login — MediCare HMS</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body style="background-color: #fafafa;">
+<body class="login-page">
 
-    <div class="login-wrapper">
-        <div style="text-align: center; margin-bottom: 20px;">
-            <img src="https://upload.wikimedia.org/wikipedia/en/4/42/GLA_University_logo.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original" alt="Hospital Logo" style="border-radius: 50%; width: 120px; border: 3px solid orange;">
-            <h1 style="color: #222222; margin-bottom: 0;">Gla Free Hospital</h1>
-            <p style="color: #555555; margin-top: 5px;">Secure Staff Login</p>
+    <div class="login-wrap">
+        <div class="login-brand">
+            <div class="brand-mark">
+                <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M12 6v12"/><path d="M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+            </div>
+            <h1>MediCare HMS</h1>
+            <p>Staff Portal Sign In</p>
         </div>
 
-        <div class="content" style="box-shadow: 0px 4px 10px #cccccc;">
-            <form action="index.html">
-                <label style="color: #222222;"><b>Employee ID / Username:</b></label><br>
-                <input type="text" name="username" placeholder="e.g. EMP1024" required><br>
-                
-                <label style="color: #222222;"><b>Password:</b></label><br>
-                <input type="password" name="password" placeholder="Enter password" required><br>
-                
-                <label style="color: #222222;"><b>Role/Department:</b></label><br>
-                <select name="role">
-                    <option>Administrator</option>
-                    <option>Doctor</option>
-                    <option>Nurse / Staff</option>
-                    <option>Receptionist</option>
-                </select><br>
+        <div class="card">
+            <form onsubmit="return handleLogin();">
+                <div class="form-group">
+                    <label for="loginUsername">Employee ID</label>
+                    <div class="input-icon">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <input type="text" id="loginUsername" placeholder="e.g. EMP1024" required>
+                    </div>
+                </div>
 
-                <input type="submit" value="Secure Login" style="width: 100%; margin-top: 10px;">
-                
-                <p style="text-align: center; font-size: 13px; margin-top: 15px;">
-                    <a href="#" style="color: orange; font-weight: bold;">Forgot Password?</a> | <a href="#" style="color: orange; font-weight: bold;">Contact IT Support</a>
-                </p>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <div class="input-icon">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <input type="password" id="loginPassword" placeholder="Enter password" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="loginRole">Role</label>
+                    <select id="loginRole">
+                        <option>Administrator</option>
+                        <option>Doctor</option>
+                        <option>Nurse / Staff</option>
+                        <option>Receptionist</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-block btn-lg">Sign In</button>
             </form>
+
+            <div class="login-links">
+                <a href="#" onclick="forgotPassword(); return false;">Forgot Password?</a>
+                <a href="#" onclick="contactSupport(); return false;">IT Support</a>
+            </div>
         </div>
-        
-        <div class="footer" style="border: none; background: transparent;">
-            <p>&copy; 2026 Gla Free Hospital Management System.</p>
+
+        <div style="text-align:center; margin-top:18px;">
+            <a href="index.html" class="btn btn-secondary btn-sm">Back to Home</a>
         </div>
     </div>
 
+    <script src="script.js"></script>
 </body>
 </html>
